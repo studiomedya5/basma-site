@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import SummerDecor from "./SummerDecor";
+import WinterDecor from "./WinterDecor";
 import AnnouncementBar, { ANNOUNCE_H } from "./components/AnnouncementBar";
 import { useLang } from "./context/LangContext";
 
@@ -19,7 +19,7 @@ const CheckIcon = () => (
   </svg>
 );
 
-export default function ContactPage({ onBack }) {
+export default function ContactPage({ onBack, onOpenTrend }) {
   const { t } = useLang();
   const [form, setForm] = useState({ nom: "", email: "", message: "" });
   const [sent, setSent] = useState(false);
@@ -54,13 +54,14 @@ export default function ContactPage({ onBack }) {
   const navItems = [
     { id: "home", label: t("home"),       action: onBack },
     { id: "coll", label: t("collection"), action: onBack },
+    { id: "trend", label: t("trend"),     action: onOpenTrend || onBack },
     { id: "contact", label: t("contact"), action: () => {} },
   ];
 
   return (
     <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, var(--cream) 0%, #F5EDE4 50%, #EDE3D8 100%)", position: "relative" }}>
       <AnnouncementBar />
-      <SummerDecor />
+      <WinterDecor />
 
       {/* ── Header / Nav ── */}
       <header style={{

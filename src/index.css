@@ -113,6 +113,29 @@ body {
   50%       { transform: rotate(-5deg); }
 }
 
+/* ── Décor Hiver : neige qui tombe ───────────────────────────── */
+@keyframes snowFall {
+  0%   { opacity: 0;    transform: translate3d(0, 0, 0) rotate(0deg); }
+  8%   { opacity: 0.75; }
+  50%  { transform: translate3d(var(--sway, 16px), 52vh, 0) rotate(180deg); }
+  92%  { opacity: 0.6; }
+  100% { opacity: 0;    transform: translate3d(0, 106vh, 0) rotate(360deg); }
+}
+@keyframes flakeSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* Sur mobile : moins de flocons pour garder la fluidité */
+@media (max-width: 768px) {
+  .winter-flake:nth-child(odd) { display: none; }
+  .winter-bigflake { right: 14px !important; top: 14px !important; opacity: 0.55 !important; }
+}
+/* Accessibilité : pas de neige animée si l'utilisatrice réduit les animations */
+@media (prefers-reduced-motion: reduce) {
+  .winter-flake { display: none; }
+  .winter-decor * { animation: none !important; }
+}
+
 /* Animations */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }

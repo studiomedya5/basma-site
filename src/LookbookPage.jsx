@@ -8,7 +8,7 @@ const LABEL_TO_ID = {
   "Abaya": "3ibaya", "Écharpe": "echarpe", "Jiba": "jiba", "Kids": "kids",
   "Manteau": "manteau", "Burkini": "MDB", "Pyjama": "pyjama", "Robe": "Robe",
   "Sac": "Sac", "Set": "set", "Accessoires": "accessoires", "Cosmétique": "cosmetique",
-  "Pack's": "pack",
+  "Pack's": "pack", "Hiver 2027": "hiver2027", "Trend 2027": "trend2027",
 };
 
 // ── Lookbook pages ─────────────────────────────────────────────

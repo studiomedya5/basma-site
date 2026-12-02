@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 import { photoUrl } from "../lib/images";
 
 // ─── Constantes ───────────────────────────────────────────────
-const CATEGORIES = ["Abaya", "Jiba", "Pyjama", "Robe", "Set", "Sac", "Manteau", "Kids", "Burkini", "Écharpe", "Accessoires", "Cosmétique", "Pack's"];
+const CATEGORIES = ["Abaya", "Jiba", "Pyjama", "Robe", "Set", "Sac", "Manteau", "Kids", "Burkini", "Écharpe", "Accessoires", "Cosmétique", "Pack's", "Hiver 2027", "Trend 2027"];
 const STORAGE_BUCKET = "products";
 
 // Presets de tailles
@@ -30,6 +30,8 @@ const CATEGORY_SIZE_TYPE = {
   "Accessoires": "none",
   "Cosmétique":  "none",
   "Pack's":      "none",
+  "Hiver 2027":  "numeric",
+  "Trend 2027":  "numeric",
 };
 
 const EMPTY_FORM = {
@@ -442,7 +444,7 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
           <div style={fieldWrap}>
             <label style={labelStyle}>الاسم بالعربية (Nom en arabe)</label>
             <input value={form.name_ar} onChange={(e) => set("name_ar", e.target.value)}
-              dir="rtl" placeholder="مثال : فستان صيفي 2026" style={inp()}
+              dir="rtl" placeholder="مثال : معطف شتوي 2027" style={inp()}
               onFocus={(e) => (e.target.style.borderColor = "#C9A84C")}
               onBlur={(e) => (e.target.style.borderColor = "#ddd")}
             />

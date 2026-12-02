@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { chargerProduits } from "./lib/catalog";
 import CollectionPage from "./CollectionPage";
 import ContactPage from "./ContactPage";
-import SummerDecor from "./SummerDecor";
+import WinterDecor from "./WinterDecor";
 import OrderModal from "./components/OrderModal";
 import AdminPage from "./components/AdminPage";
 import Cart from "./components/Cart";
@@ -24,19 +24,22 @@ const DEEP_LINK = (() => {
 // ─── Translations ────────────────────────────────────────────
 const TRANSLATIONS = {
   fr: {
-    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  🌹 Nouvelle collection disponible maintenant  ",
-    nav: ["ACCUEIL", "COLLECTION", "CONTACT"],
+    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Nouvelle collection Hiver 2027 disponible maintenant  ",
+    nav: ["ACCUEIL", "COLLECTION", "TREND 2027", "CONTACT"],
     langBtn: "عربي",
   },
   ar: {
-    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  🌹 مجموعة جديدة متاحة الآن  ",
-    nav: ["الرئيسية", "المجموعة", "تواصل"],
+    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ مجموعة شتاء 2027 الجديدة متاحة الآن  ",
+    nav: ["الرئيسية", "المجموعة", "ترند 2027", "تواصل"],
     langBtn: "FR",
   },
 };
 
 // ─── Collection categories (homepage grid) ───────────────────
 const COLLECTION_CATEGORIES = [
+  // Nouveautés de saison : affichées en tête de grille (voir catRank)
+  { id: "hiver2027", label: "Hiver 2027", price: 0, photos: ["/photos/manteau/579423101_1277387817735296_2206184981912267833_n.jpg","/photos/echarpe/587840430_17925997047179373_2959763835755661799_n.jpg"] },
+  { id: "trend2027", label: "Trend 2027", price: 0, photos: ["/photos/Robe/649636396_1374861407987936_6370692347574891488_n.jpg","/photos/set/648685767_17937284784179373_1588006055100656717_n.jpg"] },
   { id: "3ibaya",  label: "Abaya",   price: 120, photos: ["487447137_1098233225650757_818704683323925263_n.jpg","488374854_1098231745650905_8820862824133621922_n.jpg","488656760_1098232708984142_7631459729480207435_n.jpg","641057449_17935739097179373_2825300746075166942_n.jpg","648102785_1371074615033282_5385296663968872502_n.jpg"] },
   { id: "echarpe", label: "Écharpe", price: 35,  photos: ["587840430_17925997047179373_2959763835755661799_n.jpg","588084802_17925997029179373_8431155902852837248_n.jpg","589062375_17925996990179373_8845487259511413527_n.jpg","595502671_1298811695592908_1151798460515221855_n.jpg"] },
   { id: "jiba",    label: "Jiba",    price: 90,  photos: ["498947811_17903534622179373_3600286315845092783_n.jpg","499366748_17903534595179373_7559916904546442049_n.jpg","499406882_1134013042072775_8705946179588991738_n.jpg","499602625_17903534667179373_4535199890911258257_n.jpg","499833958_17903534649179373_903899459310677770_n.jpg"] },
@@ -725,7 +728,7 @@ function CollectionCategoryCard({ cat, delay, onClick, comingSoon, coverPhotos, 
   // Couverture = vraies photos produits si dispo, sinon photos statiques
   const photos = (coverPhotos && coverPhotos.length)
     ? coverPhotos
-    : cat.photos.map((p) => `/photos/${cat.id}/${p}`);
+    : cat.photos.map((p) => (/^(https?:|\/)/.test(p) ? p : `/photos/${cat.id}/${p}`));
 
   useEffect(() => {
     pausedRef.current = hovered;
@@ -994,8 +997,10 @@ export default function App() {
       }
     }
   });
-  // Tri : "Pack's" toujours à la une, puis collections avec produits, puis Coming Soon
-  const catRank = (c) => c.id === "pack" ? -1 : (activeCatLabels.has(c.label) ? 0 : 1);
+  // Tri : Hiver 2027, Trend 2027 puis Pack's toujours à la une,
+  // ensuite collections avec produits, puis Coming Soon
+  const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
+  const catRank = (c) => TOP_RANK[c.id] ?? (activeCatLabels.has(c.label) ? 0 : 1);
   const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) => catRank(a) - catRank(b));
 
   const filtered = products
@@ -1039,9 +1044,11 @@ export default function App() {
     contactRef.current?.scrollIntoView({ behavior: "smooth" });
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
+  // Même ordre que TRANSLATIONS[lang].nav
   const navActions = [
     scrollToTop,
     () => navCollection(null),
+    () => navCollection("trend2027"),
     () => navContact(),
   ];
 
@@ -1190,11 +1197,11 @@ export default function App() {
         </SwipeBack>
       ) : page === "contact" ? (
         <SwipeBack onBack={goBack}>
-          <ContactPage onBack={navHome} />
+          <ContactPage onBack={navHome} onOpenTrend={() => navCollection("trend2027")} />
         </SwipeBack>
       ) : (
         <>
-          <SummerDecor />
+          <WinterDecor />
 
           {notification && (
             <div
@@ -1560,7 +1567,11 @@ export default function App() {
 
                   <div
                     className="hero-badge"
+                    onClick={() => navCollection("hiver2027")}
+                    role="button"
+                    title={t("cat_hiver2027")}
                     style={{
+                      cursor: "pointer",
                       position: "absolute",
                       bottom: 28,
                       right: -16,
@@ -1581,10 +1592,10 @@ export default function App() {
                         marginBottom: 4,
                       }}
                     >
-                      Nouveauté
+                      {t("hero_badge_new")}
                     </p>
                     <p style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.3px" }}>
-                      Été 2026
+                      ❄ {t("hero_badge_season")}
                     </p>
                   </div>
                 </div>

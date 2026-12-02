@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import SummerDecor from "./SummerDecor";
+import WinterDecor from "./WinterDecor";
 import OrderModal from "./components/OrderModal";
 import ProductDetailModal from "./components/ProductDetailModal";
 import { useCart } from "./context/CartContext";
@@ -11,6 +11,17 @@ import { normVariants } from "./lib/variants";
 import { useLang } from "./context/LangContext";
 
 const categories = [
+  // Nouveautés de saison (en tête de grille, voir catRank)
+  {
+    id: "hiver2027", label: "Hiver 2027", price: 0, sizes: ["36","38","40","42","44","46","48","50","52"],
+    desc: "La nouvelle collection Hiver 2027 : manteaux, abayas et pièces chaudes, coupées dans des tissus nobles pour un hiver élégant.",
+    photos: ["/photos/manteau/579423101_1277387817735296_2206184981912267833_n.jpg","/photos/echarpe/587840430_17925997047179373_2959763835755661799_n.jpg"],
+  },
+  {
+    id: "trend2027", label: "Trend 2027", price: 0, sizes: ["36","38","40","42","44","46","48","50","52"],
+    desc: "Les pièces tendance 2027 sélectionnées par Basma : les incontournables de la saison.",
+    photos: ["/photos/Robe/649636396_1374861407987936_6370692347574891488_n.jpg","/photos/set/648685767_17937284784179373_1588006055100656717_n.jpg"],
+  },
   {
     id: "3ibaya", label: "Abaya", price: 120, sizes: ["36","38","40","42","44","46","48","50","52"],
     desc: "Abaya élégante confectionnée avec des tissus de haute qualité. Coupe fluide et raffinée, parfaite pour toutes les occasions.",
@@ -1102,7 +1113,8 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
   }, []);
 
   // Tri : "Pack's" toujours à la une, puis collections avec produits, puis Coming Soon
-  const catRank = (c) => c.id === "pack" ? -1 : (activeCats?.has(c.label) ? 0 : 1);
+  const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
+  const catRank = (c) => TOP_RANK[c.id] ?? (activeCats?.has(c.label) ? 0 : 1);
   const sortedCategories = [...categories].sort((a, b) => catRank(a) - catRank(b));
 
   useEffect(() => {
@@ -1118,7 +1130,7 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
   return (
     <div className="collection-page">
       <AnnouncementBar />
-      <SummerDecor />
+      <WinterDecor />
 
       {/* Nav */}
       <nav style={{
@@ -1133,6 +1145,7 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
           {[
             { label: t("home"),       action: onBack },
             { label: t("collection"), action: () => { if (selected) goBack(); } },
+            { label: t("trend"),      action: () => { if (selected !== "trend2027") onOpenCategory("trend2027"); } },
             { label: t("contact"),     action: onBack },
           ].map(({ label, action }) => (
             <a key={label} className="nav-link" onClick={action}>{label}</a>

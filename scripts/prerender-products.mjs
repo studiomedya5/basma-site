@@ -29,6 +29,7 @@ const CAT_ID = {
   "Manteau": "manteau", "Burkini": "MDB", "Pyjama": "pyjama", "Robe": "Robe",
   "Sac": "Sac", "Set": "set",
   "Accessoires": "accessoires", "Cosmétique": "cosmetique", "Pack's": "pack",
+  "Hiver 2027": "hiver2027", "Trend 2027": "trend2027",
 };
 
 // Réécrit une URL Supabase Storage vers le CDN Cloudflare (/img/<fichier>).

@@ -4,20 +4,22 @@
 
 export const STR = {
   fr: {
-    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  🌹 Nouvelle collection disponible maintenant  ",
+    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Nouvelle collection Hiver 2027 disponible maintenant  ",
     // Catégories
     cat_3ibaya: "Abaya", cat_echarpe: "Écharpe", cat_jiba: "Jiba", cat_kids: "Kids",
     cat_manteau: "Manteau", cat_MDB: "Burkini", cat_pyjama: "Pyjama", cat_Robe: "Robe",
     cat_Sac: "Sac", cat_set: "Set",
     cat_accessoires: "Accessoires", cat_cosmetique: "Cosmétique", cat_pack: "Pack's",
+    cat_hiver2027: "Hiver 2027", cat_trend2027: "Trend 2027",
     pack_promo: "PACK PROMO", save_word: "Économisez",
     pack_info_title: "C'est quoi un Pack ? 🎁",
     pack_info_text: "Un Pack réunit plusieurs articles vendus ensemble à prix réduit. Le prix barré correspond à la valeur totale des articles, et tu paies moins en prenant l'ensemble. Tu économises !",
     // Navigation / général
-    home: "ACCUEIL", collection: "COLLECTION", contact: "CONTACT",
+    home: "ACCUEIL", collection: "COLLECTION", contact: "CONTACT", trend: "TREND 2027",
     search_ph: "Rechercher un article...",
     // Hero
-    hero_eyebrow: "Collection Été 2026",
+    hero_eyebrow: "Collection Hiver 2027",
+    hero_badge_new: "Nouveauté", hero_badge_season: "Hiver 2027",
     hero_sub: "Élégance authentique, pièces d'exception pour la femme moderne.",
     discover: "Découvrir", lookbook: "Lookbook", see_collection: "Voir la Collection",
     catalogue: "Catalogue",
@@ -94,20 +96,22 @@ export const STR = {
     validate_order: "Valider la commande",
   },
   ar: {
-    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  🌹 مجموعة جديدة متاحة الآن  ",
+    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ مجموعة شتاء 2027 الجديدة متاحة الآن  ",
     // Catégories
     cat_3ibaya: "عباية", cat_echarpe: "وشاح", cat_jiba: "جبّة", cat_kids: "أطفال",
     cat_manteau: "معطف", cat_MDB: "بوركيني", cat_pyjama: "بيجامة", cat_Robe: "فستان",
     cat_Sac: "حقيبة", cat_set: "طقم",
     cat_accessoires: "إكسسوارات", cat_cosmetique: "مستحضرات تجميل", cat_pack: "باقات",
+    cat_hiver2027: "شتاء 2027", cat_trend2027: "ترند 2027",
     pack_promo: "باقة بسعر مخفّض", save_word: "وفّري",
     pack_info_title: "ما هي الباقة؟ 🎁",
     pack_info_text: "الباقة تجمع عدّة منتجات تُباع معًا بسعر مخفّض. السعر المشطوب هو القيمة الإجمالية للمنتجات، وتدفعين أقل عند أخذ المجموعة كاملة. توفّرين!",
     // Navigation / général
-    home: "الرئيسية", collection: "المجموعة", contact: "تواصل",
+    home: "الرئيسية", collection: "المجموعة", contact: "تواصل", trend: "ترند 2027",
     search_ph: "ابحث عن منتج...",
     // Hero
-    hero_eyebrow: "مجموعة صيف 2026",
+    hero_eyebrow: "مجموعة شتاء 2027",
+    hero_badge_new: "جديد", hero_badge_season: "شتاء 2027",
     hero_sub: "أناقة أصيلة وقطع استثنائية للمرأة العصرية.",
     discover: "اكتشفي", lookbook: "لوك بوك", see_collection: "شاهدي المجموعة",
     catalogue: "الكتالوج",
