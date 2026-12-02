@@ -717,6 +717,7 @@ function CategoryGallery({ cat, onBack, openProductKey, onDeepLinkConsumed }) {
     descriptionAr: p.description_ar,
     originalPrice: p.original_price,
     supabaseId: p.id,
+    createdAt: p.created_at,
     stock: p.stock,
     variants: p.variants,
   })).filter(g => g.photos.length > 0);
@@ -777,7 +778,8 @@ function CategoryGallery({ cat, onBack, openProductKey, onDeepLinkConsumed }) {
   } else if (sortBy === "price_desc") {
     filtered = [...filtered].sort((a, b) => (b.price ?? cat.price) - (a.price ?? cat.price));
   } else if (sortBy === "newest") {
-    filtered = [...filtered].reverse();
+    // Nouveautés : du plus récent au plus ancien
+    filtered = [...filtered].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   }
 
   const handleAddToCart = (item) => {
@@ -1093,6 +1095,7 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
   const [activeCats, setActiveCats] = useState(null); // null = en cours de chargement
   const [catCovers, setCatCovers] = useState({});     // { "Set": [url1, url2...], ... }
   const [catMinPrice, setCatMinPrice] = useState({}); // { "Set": 69, ... } prix minimum réel
+  const [catLatest, setCatLatest] = useState({});     // { "Set": "2026-11-11T…" } produit le plus récent
   useEffect(() => {
     chargerProduits({ activesSeulement: true }).then(({ produits }) => {
       const covers = {};
@@ -1109,19 +1112,27 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
           }
         });
       });
+      // Date du produit le plus récent par collection (nouveautés en premier)
+      const latest = {};
+      produits.forEach(p => collectionsDuProduit(p).forEach(c => {
+        const d = String(p.created_at || "");
+        if (!latest[c] || d > latest[c]) latest[c] = d;
+      }));
+      setCatLatest(latest);
       setCatCovers(covers);
       setCatMinPrice(mins);
       setActiveCats(new Set(produits.flatMap(collectionsDuProduit)));
     });
   }, []);
 
-  // Tri : "Pack's" toujours à la une, puis collections avec produits, puis Coming Soon
-  const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
-  // Hiver/Trend ne passent en tête que s'ils contiennent des produits
-  const catRank = (c) => (c.id === "pack" || (TOP_RANK[c.id] && activeCats?.has(c.label)))
-    ? TOP_RANK[c.id]
-    : (activeCats?.has(c.label) ? 0 : 1);
-  const sortedCategories = [...categories].sort((a, b) => catRank(a) - catRank(b));
+  // Tri : épinglées (Trend 2027, Hiver 2027, Pack's) toujours en tête,
+  // puis collections avec produits (nouveautés les plus récentes d'abord), puis Coming Soon
+  const PINNED = { trend2027: -3, hiver2027: -2, pack: -1 };
+  const catRank = (c) => PINNED[c.id] ?? (activeCats?.has(c.label) ? 0 : 1);
+  const sortedCategories = [...categories].sort((a, b) =>
+    (catRank(a) - catRank(b)) ||
+    String(catLatest[b.label] || "").localeCompare(String(catLatest[a.label] || ""))
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });

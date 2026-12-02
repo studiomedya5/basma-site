@@ -37,7 +37,7 @@ const TRANSLATIONS = {
 
 // ─── Collection categories (homepage grid) ───────────────────
 const COLLECTION_CATEGORIES = [
-  // Nouveautés de saison : affichées en tête de grille (voir catRank)
+  // Collections épinglées en tête de grille (voir PINNED / catRank)
   { id: "hiver2027", label: "Hiver 2027", price: 0, photos: ["/photos/manteau/579423101_1277387817735296_2206184981912267833_n.jpg","/photos/echarpe/587840430_17925997047179373_2959763835755661799_n.jpg"] },
   { id: "trend2027", label: "Trend 2027", price: 0, photos: ["/photos/Robe/649636396_1374861407987936_6370692347574891488_n.jpg","/photos/set/648685767_17937284784179373_1588006055100656717_n.jpg"] },
   { id: "3ibaya",  label: "Abaya",   price: 120, photos: ["487447137_1098233225650757_818704683323925263_n.jpg","488374854_1098231745650905_8820862824133621922_n.jpg","488656760_1098232708984142_7631459729480207435_n.jpg","641057449_17935739097179373_2825300746075166942_n.jpg","648102785_1371074615033282_5385296663968872502_n.jpg"] },
@@ -1013,14 +1013,23 @@ export default function App() {
       }
     });
   });
-  // Tri : Hiver 2027, Trend 2027 puis Pack's toujours à la une,
-  // ensuite collections avec produits, puis Coming Soon
-  const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
-  // Hiver/Trend ne passent en tête que s'ils contiennent des produits (sinon tuile "Bientôt" en fin de grille)
-  const catRank = (c) => (c.id === "pack" || (TOP_RANK[c.id] && activeCatLabels.has(c.label)))
-    ? TOP_RANK[c.id]
-    : (activeCatLabels.has(c.label) ? 0 : 1);
-  const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) => catRank(a) - catRank(b));
+  // Date du produit le plus récent de chaque collection (pour mettre les nouveautés en premier)
+  const catLatest = {};
+  products.forEach((p) => {
+    if (!p.is_active) return;
+    collectionsDuProduit(p).forEach((c) => {
+      const d = String(p.created_at || "");
+      if (!catLatest[c] || d > catLatest[c]) catLatest[c] = d;
+    });
+  });
+  // Tri : épinglées (Trend 2027, Hiver 2027, Pack's) toujours en tête,
+  // puis collections avec produits (nouveautés les plus récentes d'abord), puis Coming Soon
+  const PINNED = { trend2027: -3, hiver2027: -2, pack: -1 };
+  const catRank = (c) => PINNED[c.id] ?? (activeCatLabels.has(c.label) ? 0 : 1);
+  const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) =>
+    (catRank(a) - catRank(b)) ||
+    String(catLatest[b.label] || "").localeCompare(String(catLatest[a.label] || ""))
+  );
 
   const filtered = products
     .filter((p) => activeCategory === "Tout" || p.tag === activeCategory)
