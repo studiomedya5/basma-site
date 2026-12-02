@@ -24,12 +24,12 @@ const DEEP_LINK = (() => {
 // ─── Translations ────────────────────────────────────────────
 const TRANSLATIONS = {
   fr: {
-    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Nouvelle collection Hiver 2027 disponible maintenant  ",
+    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Découvrez la nouvelle collection Hiver 2027  ",
     nav: ["ACCUEIL", "COLLECTION", "TREND 2027", "CONTACT"],
     langBtn: "عربي",
   },
   ar: {
-    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ مجموعة شتاء 2027 الجديدة متاحة الآن  ",
+    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ اكتشفي مجموعة شتاء 2027 الجديدة  ",
     nav: ["الرئيسية", "المجموعة", "ترند 2027", "تواصل"],
     langBtn: "FR",
   },
@@ -944,6 +944,17 @@ export default function App() {
       // Supabase si disponible, sinon instantané /catalogue.json (mode secours)
       const { produits, secours } = await chargerProduits({ order: "id" });
       setProducts(produits);
+      // Lien partagé /produit/<cat>--sb-<id> : si le produit a changé de catégorie
+      // (ex. Manteau → Hiver 2027), on le retrouve par son id pour que la pub reste valide.
+      const m = DEEP_LINK && DEEP_LINK.match(/--sb-(\d+)$/);
+      if (m) {
+        const prod = produits.find((p) => String(p.id) === m[1]);
+        const vraieCat = prod && COLLECTION_CATEGORIES.find((c) => c.label === prod.category);
+        if (vraieCat && vraieCat.id !== catIdFromKey(DEEP_LINK)) {
+          setCollectionTarget(vraieCat.id);
+          setDeepLink(`${vraieCat.id}--sb-${prod.id}`);
+        }
+      }
       setModeSecours(secours && produits.length > 0);
       setProductsLoaded(true);
     };
@@ -1000,7 +1011,10 @@ export default function App() {
   // Tri : Hiver 2027, Trend 2027 puis Pack's toujours à la une,
   // ensuite collections avec produits, puis Coming Soon
   const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
-  const catRank = (c) => TOP_RANK[c.id] ?? (activeCatLabels.has(c.label) ? 0 : 1);
+  // Hiver/Trend ne passent en tête que s'ils contiennent des produits (sinon tuile "Bientôt" en fin de grille)
+  const catRank = (c) => (c.id === "pack" || (TOP_RANK[c.id] && activeCatLabels.has(c.label)))
+    ? TOP_RANK[c.id]
+    : (activeCatLabels.has(c.label) ? 0 : 1);
   const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) => catRank(a) - catRank(b));
 
   const filtered = products
@@ -1188,6 +1202,7 @@ export default function App() {
       ) : page === "collection" ? (
         <SwipeBack onBack={goBack}>
           <CollectionPage
+            key={deepLink || "collection"}
             onBack={navHome}
             selected={collectionTarget}
             onOpenCategory={(catId) => navCollection(catId)}
@@ -1567,7 +1582,7 @@ export default function App() {
 
                   <div
                     className="hero-badge"
-                    onClick={() => navCollection("hiver2027")}
+                    onClick={() => (activeCatLabels.has("Hiver 2027") ? navCollection("hiver2027") : scrollToShop())}
                     role="button"
                     title={t("cat_hiver2027")}
                     style={{

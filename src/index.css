@@ -128,7 +128,7 @@ body {
 /* Sur mobile : moins de flocons pour garder la fluidité */
 @media (max-width: 768px) {
   .winter-flake:nth-child(odd) { display: none; }
-  .winter-bigflake { right: 14px !important; top: 14px !important; opacity: 0.55 !important; }
+  .winter-bigflake { right: 14px !important; top: 116px !important; opacity: 0.45 !important; }
 }
 /* Accessibilité : pas de neige animée si l'utilisatrice réduit les animations */
 @media (prefers-reduced-motion: reduce) {

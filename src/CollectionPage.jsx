@@ -1114,7 +1114,10 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
 
   // Tri : "Pack's" toujours à la une, puis collections avec produits, puis Coming Soon
   const TOP_RANK = { hiver2027: -3, trend2027: -2, pack: -1 };
-  const catRank = (c) => TOP_RANK[c.id] ?? (activeCats?.has(c.label) ? 0 : 1);
+  // Hiver/Trend ne passent en tête que s'ils contiennent des produits
+  const catRank = (c) => (c.id === "pack" || (TOP_RANK[c.id] && activeCats?.has(c.label)))
+    ? TOP_RANK[c.id]
+    : (activeCats?.has(c.label) ? 0 : 1);
   const sortedCategories = [...categories].sort((a, b) => catRank(a) - catRank(b));
 
   useEffect(() => {

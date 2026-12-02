@@ -4,7 +4,7 @@
 
 export const STR = {
   fr: {
-    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Nouvelle collection Hiver 2027 disponible maintenant  ",
+    ticker: "🚚 Livraison gratuite pour toute commande supérieure à 100 DT  ✨ Paiement à la livraison partout en Tunisie  ❄️ Découvrez la nouvelle collection Hiver 2027  ",
     // Catégories
     cat_3ibaya: "Abaya", cat_echarpe: "Écharpe", cat_jiba: "Jiba", cat_kids: "Kids",
     cat_manteau: "Manteau", cat_MDB: "Burkini", cat_pyjama: "Pyjama", cat_Robe: "Robe",
@@ -96,7 +96,7 @@ export const STR = {
     validate_order: "Valider la commande",
   },
   ar: {
-    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ مجموعة شتاء 2027 الجديدة متاحة الآن  ",
+    ticker: "🚚 توصيل مجاني لكل طلب يتجاوز 100 د.ت  ✨ الدفع عند الاستلام في كامل تونس  ❄️ اكتشفي مجموعة شتاء 2027 الجديدة  ",
     // Catégories
     cat_3ibaya: "عباية", cat_echarpe: "وشاح", cat_jiba: "جبّة", cat_kids: "أطفال",
     cat_manteau: "معطف", cat_MDB: "بوركيني", cat_pyjama: "بيجامة", cat_Robe: "فستان",

@@ -118,7 +118,7 @@ export default function WinterDecor() {
 
       {/* ── Grand flocon en haut à droite (rotation lente) ── */}
       <div className="winter-bigflake" style={{
-        position: "absolute", top: 22, right: 60,
+        position: "absolute", top: 120, right: 60,
         animation: "flakeSpin 40s linear infinite",
         opacity: 0.8,
       }}>
