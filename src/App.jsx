@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "./lib/supabase";
-import { chargerProduits } from "./lib/catalog";
+import { chargerProduits, collectionsDuProduit, dansCollection } from "./lib/catalog";
 import CollectionPage from "./CollectionPage";
 import ContactPage from "./ContactPage";
 import WinterDecor from "./WinterDecor";
@@ -949,8 +949,11 @@ export default function App() {
       const m = DEEP_LINK && DEEP_LINK.match(/--sb-(\d+)$/);
       if (m) {
         const prod = produits.find((p) => String(p.id) === m[1]);
+        const catLien = COLLECTION_CATEGORIES.find((c) => c.id === catIdFromKey(DEEP_LINK));
         const vraieCat = prod && COLLECTION_CATEGORIES.find((c) => c.label === prod.category);
-        if (vraieCat && vraieCat.id !== catIdFromKey(DEEP_LINK)) {
+        // Lien valide si le produit est encore dans la collection du lien (catégorie ou tag)
+        const lienValide = prod && catLien && dansCollection(prod, catLien.label);
+        if (vraieCat && !lienValide) {
           setCollectionTarget(vraieCat.id);
           setDeepLink(`${vraieCat.id}--sb-${prod.id}`);
         }
@@ -992,21 +995,23 @@ export default function App() {
 
   // Catégories ayant au moins un produit actif (tri + "Coming Soon")
   const activeCatLabels = new Set(
-    products.filter((p) => p.is_active).map((p) => p.category)
+    products.filter((p) => p.is_active).flatMap(collectionsDuProduit)
   );
   // Photos de couverture = vraies photos des produits de chaque catégorie
   const catCoverImages = {};
   const catMinPrice = {}; // prix minimum réel par catégorie
   products.forEach((p) => {
-    if (p.is_active && Array.isArray(p.images) && p.images.length) {
-      if (!catCoverImages[p.category]) catCoverImages[p.category] = [];
-      catCoverImages[p.category].push(p.images[0]);
-    }
-    if (p.is_active && p.price != null) {
-      if (catMinPrice[p.category] == null || p.price < catMinPrice[p.category]) {
-        catMinPrice[p.category] = p.price;
+    if (!p.is_active) return;
+    // Un produit compte dans sa catégorie ET dans chacune de ses collections (tags)
+    collectionsDuProduit(p).forEach((c) => {
+      if (Array.isArray(p.images) && p.images.length) {
+        if (!catCoverImages[c]) catCoverImages[c] = [];
+        catCoverImages[c].push(p.images[0]);
       }
-    }
+      if (p.price != null && (catMinPrice[c] == null || p.price < catMinPrice[c])) {
+        catMinPrice[c] = p.price;
+      }
+    });
   });
   // Tri : Hiver 2027, Trend 2027 puis Pack's toujours à la une,
   // ensuite collections avec produits, puis Coming Soon

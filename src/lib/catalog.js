@@ -17,6 +17,17 @@ import { photoUrls } from "./images";
 
 const SECOURS_URL = "/catalogue.json";
 
+// ── Collections multiples ───────────────────────────────────
+// Un produit appartient à sa catégorie principale (category) ET à
+// chaque collection listée dans products.tags (ex. "Hiver 2027").
+export function collectionsDuProduit(p) {
+  const tags = Array.isArray(p?.tags) ? p.tags : [];
+  return [...new Set([p?.category, ...tags].filter(Boolean))];
+}
+export function dansCollection(p, label) {
+  return p?.category === label || (Array.isArray(p?.tags) && p.tags.includes(label));
+}
+
 let secoursPromise = null;
 
 function chargerSecours() {
@@ -64,8 +75,9 @@ export async function chargerProduits({
   order = "id",
 } = {}) {
   try {
+    // Le filtre par collection se fait ci-dessous (category OU tags) : ainsi
+    // la requête marche même si la colonne tags n'existe pas encore en base.
     let q = supabase.from("products").select("*");
-    if (category) q = q.eq("category", category);
     if (activesSeulement) q = q.eq("is_active", true);
     q = order === "created_desc"
       ? q.order("created_at", { ascending: false })
@@ -80,7 +92,8 @@ export async function chargerProduits({
     ]);
     if (error) throw error;
     if (Array.isArray(data)) {
-      return { produits: data.map(normaliser), secours: false };
+      const liste = category ? data.filter((p) => dansCollection(p, category)) : data;
+      return { produits: liste.map(normaliser), secours: false };
     }
     throw new Error("réponse vide");
   } catch (e) {
@@ -89,7 +102,7 @@ export async function chargerProduits({
 
   // ── Mode secours : instantané servi par Cloudflare ──
   let liste = await chargerSecours();
-  if (category) liste = liste.filter((p) => p.category === category);
+  if (category) liste = liste.filter((p) => dansCollection(p, category));
   if (activesSeulement) liste = liste.filter((p) => p.is_active !== false);
   if (liste.length && typeof window !== "undefined") window.__basmaSecours = true;
   return { produits: trier(liste, order).map(normaliser), secours: true };

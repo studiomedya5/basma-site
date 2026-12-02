@@ -4,7 +4,7 @@ import OrderModal from "./components/OrderModal";
 import ProductDetailModal from "./components/ProductDetailModal";
 import { useCart } from "./context/CartContext";
 import AnnouncementBar, { ANNOUNCE_H } from "./components/AnnouncementBar";
-import { chargerProduits } from "./lib/catalog";
+import { chargerProduits, collectionsDuProduit } from "./lib/catalog";
 import { makeProductKey } from "./lib/productKey";
 import { fbTrack } from "./lib/pixel";
 import { normVariants } from "./lib/variants";
@@ -1098,17 +1098,20 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
       const covers = {};
       const mins = {};
       produits.forEach(p => {
-        if (Array.isArray(p.images) && p.images.length) {
-          if (!covers[p.category]) covers[p.category] = [];
-          covers[p.category].push(p.images[0]); // 1ʳᵉ photo de chaque produit
-        }
-        if (p.price != null && (mins[p.category] == null || p.price < mins[p.category])) {
-          mins[p.category] = p.price;
-        }
+        // Un produit compte dans sa catégorie ET dans chacune de ses collections (tags)
+        collectionsDuProduit(p).forEach(c => {
+          if (Array.isArray(p.images) && p.images.length) {
+            if (!covers[c]) covers[c] = [];
+            covers[c].push(p.images[0]); // 1ʳᵉ photo de chaque produit
+          }
+          if (p.price != null && (mins[c] == null || p.price < mins[c])) {
+            mins[c] = p.price;
+          }
+        });
       });
       setCatCovers(covers);
       setCatMinPrice(mins);
-      setActiveCats(new Set(produits.map(p => p.category)));
+      setActiveCats(new Set(produits.flatMap(collectionsDuProduit)));
     });
   }, []);
 

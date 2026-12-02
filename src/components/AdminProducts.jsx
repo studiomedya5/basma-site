@@ -38,6 +38,7 @@ const EMPTY_FORM = {
   name: "", name_ar: "", category: CATEGORIES[0], description: "", description_ar: "",
   price: "", original_price: "", stock: "", is_active: true,
   sizes: [], existingPhotos: [], newFiles: [],
+  tags: [], // collections supplémentaires (ex. "Hiver 2027") en plus de la catégorie
   variants: [], // stock par couleur (aligné sur les photos : [existantes..., nouvelles...])
 };
 
@@ -258,6 +259,14 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
     setSizeType(type);
     set("category", cat);
     set("sizes", type === "none" ? ["TU"] : []);
+    // La catégorie principale ne doit pas être aussi en tag
+    set("tags", (form.tags || []).filter((t) => t !== cat));
+  };
+
+  // Coche / décoche une collection supplémentaire
+  const toggleTag = (cat) => {
+    const tags = form.tags || [];
+    set("tags", tags.includes(cat) ? tags.filter((t) => t !== cat) : [...tags, cat]);
   };
 
   // Quand le type de taille change manuellement
@@ -368,7 +377,9 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
         variants,
         stock:       stockTotal,
         is_active:   form.is_active,
+        tags:        (form.tags || []).filter((t) => t !== form.category),
       };
+      const avaitDesTags = payload.tags.length > 0;
 
       const doSave = () => isEdit
         ? supabase.from("products").update(payload).eq("id", initial.id).select().single()
@@ -380,7 +391,7 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
       while (result.error && tries < 4) {
         const msg = result.error.message || "";
         let stripped = false;
-        for (const col of ["name_ar", "description_ar", "variants", "original_price"]) {
+        for (const col of ["name_ar", "description_ar", "variants", "original_price", "tags"]) {
           if (msg.includes(col) && col in payload) { delete payload[col]; stripped = true; }
         }
         if (!stripped) break;
@@ -389,6 +400,9 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
       }
 
       if (result.error) throw result.error;
+      if (avaitDesTags && !("tags" in payload)) {
+        alert("Produit enregistré, mais SANS les collections supplémentaires : la colonne « tags » n'existe pas encore.\nExécute le fichier supabase-product-tags.sql dans Supabase > SQL Editor.");
+      }
       onSave(result.data);
     } catch (err) {
       setSaveError(err.message ?? "Erreur lors de la sauvegarde.");
@@ -460,6 +474,33 @@ function ProductForm({ initial, onSave, onClose, isMobile }) {
             >
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+          </div>
+
+          {/* Collections supplémentaires (tags) */}
+          <div style={fieldWrap}>
+            <label style={labelStyle}>Afficher aussi dans les collections</label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {/* Collections de saison en premier */}
+              {[...CATEGORIES].sort((a, b) => (b.includes("2027") ? 1 : 0) - (a.includes("2027") ? 1 : 0))
+                .filter((c) => c !== form.category)
+                .map((c) => {
+                  const on = (form.tags || []).includes(c);
+                  return (
+                    <button type="button" key={c} onClick={() => toggleTag(c)} style={{
+                      padding: "6px 12px", borderRadius: 20, cursor: "pointer",
+                      fontFamily: "'Jost',sans-serif", fontSize: 12,
+                      border: on ? "1px solid #C9A84C" : "1px solid #ddd",
+                      background: on ? "#C9A84C" : "white",
+                      color: on ? "white" : "#666", transition: "all 0.15s",
+                    }}>
+                      {on ? "✓ " : "+ "}{c}
+                    </button>
+                  );
+                })}
+            </div>
+            <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 11, color: "#aaa", margin: "6px 0 0" }}>
+              Le produit reste dans sa catégorie principale et apparaît aussi dans les collections cochées.
+            </p>
           </div>
 
           {/* Description */}
@@ -755,7 +796,9 @@ function ProductCard({ product, onEdit, onDelete }) {
             <p style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 16, fontWeight: 600, color: "#2C2A20", margin: 0, lineHeight: 1.2 }}>
               {product.name}
             </p>
-            <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 11, color: "#999", margin: "3px 0 0" }}>{product.category}</p>
+            <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 11, color: "#999", margin: "3px 0 0" }}>
+              {product.category}{(product.tags || []).length > 0 && <span style={{ color: "#C9A84C" }}> + {product.tags.join(", ")}</span>}
+            </p>
           </div>
           <ActiveBadge active={product.is_active} />
         </div>
@@ -808,7 +851,12 @@ function ProductRow({ product, onEdit, onDelete, index }) {
         <span style={{ fontFamily: "'Cormorant Garamond',serif", fontSize: 15, fontWeight: 600, color: "#2C2A20" }}>{product.name}</span>
         <span style={{ display: "block", fontFamily: "'Jost',sans-serif", fontSize: 11, color: "#999", marginTop: 2 }}>{product.description?.slice(0, 50)}{product.description?.length > 50 ? "…" : ""}</span>
       </td>
-      <td style={tdS}><span style={{ fontFamily: "'Jost',sans-serif", fontSize: 12, background: "#F0EBE4", padding: "3px 10px", borderRadius: 4, whiteSpace: "nowrap" }}>{product.category}</span></td>
+      <td style={tdS}>
+        <span style={{ fontFamily: "'Jost',sans-serif", fontSize: 12, background: "#F0EBE4", padding: "3px 10px", borderRadius: 4, whiteSpace: "nowrap" }}>{product.category}</span>
+        {(product.tags || []).map((t) => (
+          <span key={t} style={{ display: "inline-block", marginTop: 4, marginLeft: 4, fontFamily: "'Jost',sans-serif", fontSize: 11, color: "#C9A84C", border: "1px solid #C9A84C", padding: "2px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>{t}</span>
+        ))}
+      </td>
       <td style={tdS}><span style={{ fontFamily: "'Jost',sans-serif", fontSize: 14, fontWeight: 700, color: "#C9A84C", whiteSpace: "nowrap" }}>{Number(product.price).toFixed(3)} ت.د</span></td>
       <td style={{ ...tdS, textAlign: "center" }}>
         {product.stock === 0
@@ -877,7 +925,7 @@ export default function AdminProducts({ isMobile }) {
 
   // ── Filtrage ──
   const filtered = products.filter((p) => {
-    const matchCat = filterCat === "toutes" || p.category === filterCat;
+    const matchCat = filterCat === "toutes" || p.category === filterCat || (p.tags || []).includes(filterCat);
     const q = search.toLowerCase();
     return matchCat && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
   });
@@ -945,7 +993,7 @@ export default function AdminProducts({ isMobile }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {filtered.map((p) => (
             <ProductCard key={p.id} product={p}
-              onEdit={(prod) => setFormProduct({ ...prod, existingPhotos: prod.images ?? [], newFiles: [], variants: (prod.variants && prod.variants.length) ? prod.variants : (prod.images ?? []).map(() => "") })}
+              onEdit={(prod) => setFormProduct({ ...prod, tags: prod.tags || [], existingPhotos: prod.images ?? [], newFiles: [], variants: (prod.variants && prod.variants.length) ? prod.variants : (prod.images ?? []).map(() => "") })}
               onDelete={setDeleteTarget}
             />
           ))}
@@ -965,7 +1013,7 @@ export default function AdminProducts({ isMobile }) {
               <tbody>
                 {filtered.map((p, i) => (
                   <ProductRow key={p.id} product={p} index={i}
-                    onEdit={(prod) => setFormProduct({ ...prod, existingPhotos: prod.images ?? [], newFiles: [], variants: (prod.variants && prod.variants.length) ? prod.variants : (prod.images ?? []).map(() => "") })}
+                    onEdit={(prod) => setFormProduct({ ...prod, tags: prod.tags || [], existingPhotos: prod.images ?? [], newFiles: [], variants: (prod.variants && prod.variants.length) ? prod.variants : (prod.images ?? []).map(() => "") })}
                     onDelete={setDeleteTarget}
                   />
                 ))}
