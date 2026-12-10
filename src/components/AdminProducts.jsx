@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { photoUrl } from "../lib/images";
+import { dansCollection } from "../lib/catalog";
 
 // ─── Constantes ───────────────────────────────────────────────
 const CATEGORIES = ["Abaya", "Jiba", "Pyjama", "Robe", "Set", "Sac", "Manteau", "Kids", "Burkini", "Écharpe", "Accessoires", "Cosmétique", "Pack's", "Hiver 2027", "Trend 2027"];
@@ -925,7 +926,8 @@ export default function AdminProducts({ isMobile }) {
 
   // ── Filtrage ──
   const filtered = products.filter((p) => {
-    const matchCat = filterCat === "toutes" || p.category === filterCat || (p.tags || []).includes(filterCat);
+    // Même règle que le site : catégorie, tags, ou nouveauté (Hiver 2027 automatique)
+    const matchCat = filterCat === "toutes" || dansCollection(p, filterCat);
     const q = search.toLowerCase();
     return matchCat && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
   });

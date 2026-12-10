@@ -20,12 +20,23 @@ const SECOURS_URL = "/catalogue.json";
 // ── Collections multiples ───────────────────────────────────
 // Un produit appartient à sa catégorie principale (category) ET à
 // chaque collection listée dans products.tags (ex. "Hiver 2027").
+//
+// Nouvelle collection : tout produit ajouté depuis `depuis` y entre
+// automatiquement (en plus de ceux rangés/cochés à la main dans l'admin).
+// À la prochaine saison : changer le libellé et la date ici.
+export const NOUVELLE_COLLECTION = { id: "hiver2027", label: "Hiver 2027", depuis: "2026-11-01" };
+export function estNouveaute(p) {
+  return String(p?.created_at || "") >= NOUVELLE_COLLECTION.depuis;
+}
 export function collectionsDuProduit(p) {
   const tags = Array.isArray(p?.tags) ? p.tags : [];
-  return [...new Set([p?.category, ...tags].filter(Boolean))];
+  const auto = estNouveaute(p) ? [NOUVELLE_COLLECTION.label] : [];
+  return [...new Set([p?.category, ...tags, ...auto].filter(Boolean))];
 }
 export function dansCollection(p, label) {
-  return p?.category === label || (Array.isArray(p?.tags) && p.tags.includes(label));
+  return p?.category === label
+    || (Array.isArray(p?.tags) && p.tags.includes(label))
+    || (label === NOUVELLE_COLLECTION.label && estNouveaute(p));
 }
 
 let secoursPromise = null;

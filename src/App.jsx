@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "./lib/supabase";
-import { chargerProduits, collectionsDuProduit, dansCollection } from "./lib/catalog";
+import { chargerProduits, collectionsDuProduit, dansCollection, NOUVELLE_COLLECTION } from "./lib/catalog";
 import CollectionPage from "./CollectionPage";
 import ContactPage from "./ContactPage";
 import WinterDecor from "./WinterDecor";
@@ -1022,9 +1022,9 @@ export default function App() {
       if (!catLatest[c] || d > catLatest[c]) catLatest[c] = d;
     });
   });
-  // Tri : épinglées (Trend 2027, Hiver 2027, Pack's) toujours en tête,
+  // Tri : épinglées (Hiver 2027 = nouvelle collection, Trend 2027, Pack's) toujours en tête,
   // puis collections avec produits (nouveautés les plus récentes d'abord), puis Coming Soon
-  const PINNED = { trend2027: -3, hiver2027: -2, pack: -1 };
+  const PINNED = { hiver2027: -3, trend2027: -2, pack: -1 };
   const catRank = (c) => PINNED[c.id] ?? (activeCatLabels.has(c.label) ? 0 : 1);
   const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) =>
     (catRank(a) - catRank(b)) ||
@@ -1080,13 +1080,29 @@ export default function App() {
     () => navContact(),
   ];
 
+  // ── Carrousel de l'accueil : uniquement les photos de la nouvelle collection ──
+  // On alterne les produits (1ʳᵉ photo de chacun, puis la 2ᵉ…) pour varier, 14 photos max.
+  // Repli sur l'ancien carrousel seulement si la collection est vide.
+  const nouveautes = products
+    .filter((p) => p.is_active && dansCollection(p, NOUVELLE_COLLECTION.label) && Array.isArray(p.images) && p.images.length)
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  const heroPhotos = [];
+  for (let rang = 0; heroPhotos.length < 14 && nouveautes.some((p) => p.images[rang]); rang++) {
+    nouveautes.forEach((p) => { if (p.images[rang] && heroPhotos.length < 14) heroPhotos.push(p.images[rang]); });
+  }
+  const heroCollection = heroPhotos.length > 0;
+  const slides = heroCollection ? heroPhotos : (productsLoaded ? galleryPhotos : []);
+  const slidesCount = useRef(1);
+  slidesCount.current = Math.max(1, slides.length);
+  useEffect(() => { setSliderIndex(0); }, [slides.length]);
+
   const sliderNext = useCallback(
-    () => setSliderIndex((i) => (i + 1) % galleryPhotos.length),
+    () => setSliderIndex((i) => (i + 1) % slidesCount.current),
     []
   );
 
   const sliderPrev = () =>
-    setSliderIndex((i) => (i - 1 + galleryPhotos.length) % galleryPhotos.length);
+    setSliderIndex((i) => (i - 1 + slidesCount.current) % slidesCount.current);
 
   useEffect(() => {
     sliderTimer.current = setInterval(sliderNext, 4500);
@@ -1586,8 +1602,16 @@ export default function App() {
                     }}
                   />
 
-                  <div className="hero-slider" style={{ position: "relative", zIndex: 1, aspectRatio: "3/4", overflow: "hidden" }}>
-                    {galleryPhotos.map((src, i) => (
+                  <div
+                    className="hero-slider"
+                    onClick={heroCollection ? () => navCollection(NOUVELLE_COLLECTION.id) : undefined}
+                    style={{
+                      position: "relative", zIndex: 1, aspectRatio: "3/4", overflow: "hidden",
+                      cursor: heroCollection ? "pointer" : "default",
+                      background: "linear-gradient(135deg, #efe7da 0%, #e3d4bf 100%)", // fond pendant le chargement
+                    }}
+                  >
+                    {slides.map((src, i) => (
                       <div key={i} className={`hero-slide${i === sliderIndex ? " hero-slide-active" : ""}`}>
                         <img src={src} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
                       </div>
@@ -1596,7 +1620,7 @@ export default function App() {
 
                   <div
                     className="hero-badge"
-                    onClick={() => (activeCatLabels.has("Hiver 2027") ? navCollection("hiver2027") : scrollToShop())}
+                    onClick={() => (activeCatLabels.has(NOUVELLE_COLLECTION.label) ? navCollection(NOUVELLE_COLLECTION.id) : scrollToShop())}
                     role="button"
                     title={t("cat_hiver2027")}
                     style={{

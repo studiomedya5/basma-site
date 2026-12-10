@@ -11,10 +11,12 @@ export default function AnnouncementBar({ text }) {
       height: ANNOUNCE_H, background: "#C9A84C", overflow: "hidden",
       display: "flex", alignItems: "center",
     }}>
-      <div style={{ display: "flex", width: "200%", animation: "ticker 32s linear infinite" }}>
+      {/* Deux copies identiques côte à côte, largeur = contenu : le défilement
+          boucle sans que le texte se chevauche, même sur petit écran */}
+      <div style={{ display: "flex", width: "max-content", animation: "ticker 32s linear infinite" }}>
         {[0, 1].map((n) => (
           <span key={n} style={{
-            width: "50%", display: "inline-block", whiteSpace: "nowrap",
+            flex: "none", display: "inline-block", whiteSpace: "nowrap",
             fontFamily: "'Jost',sans-serif", fontSize: 12, color: "white",
             letterSpacing: "0.5px", padding: "0 60px",
           }}>
