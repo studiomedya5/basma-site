@@ -48,6 +48,14 @@ export default function ContactPage({ onBack, onOpenTrend }) {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    // Avant, le formulaire affichait "envoyé" sans rien envoyer : les messages étaient perdus.
+    // On ouvre WhatsApp avec le message pré-rempli vers le numéro de la boutique.
+    const texte =
+      `Bonjour Basma ! 👋\n\n${form.message.trim()}\n\n— ${form.nom.trim()} (${form.email.trim()})`;
+    const url = `https://wa.me/21629930212?text=${encodeURIComponent(texte)}`;
+    const w = window.open(url, "_blank");
+    if (w) w.opener = null; // sécurité : WhatsApp ne peut pas piloter notre onglet
+    if (!w) window.location.href = url; // navigateur intégré Facebook/Instagram : même onglet
     setSent(true);
   };
 
@@ -131,7 +139,7 @@ export default function ContactPage({ onBack, onOpenTrend }) {
               fontFamily: "'Jost',sans-serif", color: "var(--text-muted)",
               fontSize: 14, lineHeight: 1.7, marginBottom: 36
             }}>
-              Merci de nous avoir contactés. Nous reviendrons vers vous très prochainement.
+              {t("msg_sent_wa")}
             </p>
             <button className="btn-gold" onClick={onBack}
               style={{ padding: "14px 40px", fontSize: 12 }}>

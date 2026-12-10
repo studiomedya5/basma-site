@@ -1,15 +1,16 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { supabase } from "./lib/supabase";
 import { chargerProduits, collectionsDuProduit, dansCollection, NOUVELLE_COLLECTION } from "./lib/catalog";
 import CollectionPage from "./CollectionPage";
 import ContactPage from "./ContactPage";
 import WinterDecor from "./WinterDecor";
 import OrderModal from "./components/OrderModal";
-import AdminPage from "./components/AdminPage";
+// Chargés à la demande : la cliente venue d'une pub ne télécharge pas le code admin / lookbook
+const AdminPage = lazy(() => import("./components/AdminPage"));
 import Cart from "./components/Cart";
 import { useCart } from "./context/CartContext";
 import AnnouncementBar, { ANNOUNCE_H } from "./components/AnnouncementBar";
-import LookbookPage from "./LookbookPage";
+const LookbookPage = lazy(() => import("./LookbookPage"));
 import OnboardingTour from "./components/OnboardingTour";
 import SwipeBack from "./components/SwipeBack";
 import { catIdFromKey } from "./lib/productKey";
@@ -1022,9 +1023,9 @@ export default function App() {
       if (!catLatest[c] || d > catLatest[c]) catLatest[c] = d;
     });
   });
-  // Tri : épinglées (Hiver 2027 = nouvelle collection, Trend 2027, Pack's) toujours en tête,
+  // Tri : épinglées (Trend 2027, Hiver 2027 = nouvelle collection, Pack's) toujours en tête,
   // puis collections avec produits (nouveautés les plus récentes d'abord), puis Coming Soon
-  const PINNED = { hiver2027: -3, trend2027: -2, pack: -1 };
+  const PINNED = { trend2027: -3, hiver2027: -2, pack: -1 };
   const catRank = (c) => PINNED[c.id] ?? (activeCatLabels.has(c.label) ? 0 : 1);
   const sortedCollectionCats = [...COLLECTION_CATEGORIES].sort((a, b) =>
     (catRank(a) - catRank(b)) ||
@@ -1039,6 +1040,41 @@ export default function App() {
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.category.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+  // ── Recherche produits (nom FR/AR, catégorie, collections, description) ──
+  const normTxt = (s) => (s || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const catIdDuProduit = (p) => COLLECTION_CATEGORIES.find((c) => c.label === p.category)?.id || "";
+  const searchResults = searchQuery.trim().length < 2 ? [] : products
+    .filter((p) => p.is_active && Array.isArray(p.images) && p.images.length)
+    .filter((p) => {
+      const q = normTxt(searchQuery.trim());
+      return [p.name, p.name_ar, p.description, ...collectionsDuProduit(p)].some((v) => normTxt(v).includes(q));
+    })
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+    .slice(0, 12);
+  // Ouvre la fiche produit dans sa collection (même mécanisme que les liens partagés)
+  const openSearchResult = (p) => {
+    const catId = catIdDuProduit(p);
+    if (!catId) return;
+    setShowSearch(false);
+    setSearchQuery("");
+    setDeepLink(`${catId}--sb-${p.id}`);
+    navCollection(catId);
+  };
+
+  // ── Newsletter : la demande arrive sur le WhatsApp de la boutique ──
+  const [newsletterOk, setNewsletterOk] = useState(false);
+  const inscrireNewsletter = () => {
+    const mail = email.trim();
+    if (!/\S+@\S+\.\S+/.test(mail)) return;
+    const texte = `Bonjour Basma ! Je souhaite recevoir vos nouveautés et offres exclusives ✨\nMon email : ${mail}`;
+    const url = `https://wa.me/21629930212?text=${encodeURIComponent(texte)}`;
+    const w = window.open(url, "_blank");
+    if (w) w.opener = null; // sécurité : WhatsApp ne peut pas piloter notre onglet
+    if (!w) window.location.href = url;
+    setNewsletterOk(true);
+    setEmail("");
+  };
 
   const addToCart = (product, size) => {
     const sz = size || selectedSize[product.id] || product.sizes[0];
@@ -1228,7 +1264,9 @@ export default function App() {
       </button>
 
       {page === "admin" ? (
-        <AdminPage onBack={() => { navHome(); window.history.pushState({}, "", "/"); }} />
+        <Suspense fallback={null}>
+          <AdminPage onBack={() => { navHome(); window.history.pushState({}, "", "/"); }} />
+        </Suspense>
       ) : page === "collection" ? (
         <SwipeBack onBack={goBack}>
           <CollectionPage
@@ -1361,9 +1399,9 @@ export default function App() {
                           setShowSearch(false);
                           setSearchQuery("");
                         }
-                        if (e.key === "Enter" && searchQuery.trim()) scrollToShop();
+                        if (e.key === "Enter" && searchResults[0]) openSearchResult(searchResults[0]);
                       }}
-                      placeholder="Rechercher..."
+                      placeholder={t("search_ph")}
                       style={{
                         width: 190,
                         padding: "8px 10px 8px 14px",
@@ -1388,25 +1426,6 @@ export default function App() {
                   </svg>
                 </button>
               </div>
-
-              <button
-                onClick={() => {}}
-                style={{ position: "relative", background: "none", border: "none", cursor: "pointer", color: "var(--dark)", padding: 4 }}
-                title="Favoris"
-              >
-                <HeartIcon filled={favorites.length > 0} />
-                {favorites.length > 0 && (
-                  <span style={{
-                    position: "absolute", top: -5, right: -7,
-                    background: "var(--gold)", color: "white",
-                    fontSize: 10, fontWeight: 700, width: 18, height: 18,
-                    borderRadius: "50%", display: "flex", alignItems: "center",
-                    justifyContent: "center", fontFamily: "'Jost',sans-serif",
-                  }}>
-                    {favorites.length}
-                  </span>
-                )}
-              </button>
 
               <button
                 onClick={() => setShowCart(true)}
@@ -1450,6 +1469,50 @@ export default function App() {
               </button>
             </div>
           </nav>
+
+          {/* ── Résultats de recherche (avant : calculés mais jamais affichés) ── */}
+          {showSearch && searchQuery.trim().length >= 2 && (
+            <div className="search-results" style={{
+              position: "fixed", top: ANNOUNCE_H + 70, left: 0, right: 0, zIndex: 999,
+              maxHeight: `calc(100vh - ${ANNOUNCE_H + 70}px)`, overflowY: "auto",
+              background: "rgba(250,247,242,0.98)", WebkitBackdropFilter: "blur(16px)", backdropFilter: "blur(16px)",
+              borderBottom: "1px solid rgba(200,149,108,0.2)", boxShadow: "0 12px 30px rgba(0,0,0,0.08)",
+              animation: "fadeIn 0.2s ease",
+            }}>
+              <div style={{ maxWidth: 720, margin: "0 auto", padding: "10px clamp(14px,4vw,24px) 16px" }}>
+                {searchResults.length === 0 ? (
+                  <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 13, color: "var(--text-muted)", padding: "18px 4px", textAlign: "center" }}>
+                    {t("search_none")}
+                  </p>
+                ) : (<>
+                  <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 11, letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--gold)", margin: "6px 4px 8px" }}>
+                    {searchResults.length} {t("search_results")}
+                  </p>
+                  {searchResults.map((p) => (
+                    <button key={p.id} onClick={() => openSearchResult(p)} style={{
+                      display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "start",
+                      padding: "10px 4px", background: "none", border: "none",
+                      borderTop: "1px solid rgba(200,149,108,0.12)", cursor: "pointer",
+                    }}>
+                      <img src={p.images[0]} alt="" loading="lazy" decoding="async"
+                        style={{ width: 54, height: 68, objectFit: "cover", borderRadius: 4, flex: "none", background: "#efe7da" }} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "block", fontSize: 17, color: "var(--dark)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {lang === "ar" && p.name_ar ? p.name_ar : p.name}
+                        </span>
+                        <span style={{ display: "block", fontFamily: "'Jost',sans-serif", fontSize: 11, color: "var(--text-muted)", letterSpacing: "0.5px" }}>
+                          {t(`cat_${catIdDuProduit(p)}`)}
+                        </span>
+                      </span>
+                      <span style={{ fontFamily: "'Jost',sans-serif", fontSize: 14, fontWeight: 600, color: "var(--gold)", whiteSpace: "nowrap" }}>
+                        {p.price} DT
+                      </span>
+                    </button>
+                  ))}
+                </>)}
+              </div>
+            </div>
+          )}
 
           {/* ── Mobile Drawer ── */}
           {mobileMenu && (
@@ -1843,10 +1906,15 @@ export default function App() {
                     background: "transparent",
                   }}
                 />
-                <button className="btn-gold" style={{ padding: "16px 32px", fontSize: 12, border: "1px solid var(--gold)", whiteSpace: "nowrap" }}>
+                <button className="btn-gold" onClick={inscrireNewsletter} style={{ padding: "16px 32px", fontSize: 12, border: "1px solid var(--gold)", whiteSpace: "nowrap" }}>
                   {t("subscribe")}
                 </button>
               </div>
+              {newsletterOk && (
+                <p style={{ fontFamily: "'Jost',sans-serif", fontSize: 13, color: "var(--gold)", marginTop: 14, animation: "fadeIn 0.3s ease" }}>
+                  {t("newsletter_ok")}
+                </p>
+              )}
             </div>
           </section>
 
@@ -2093,6 +2161,7 @@ export default function App() {
 
       {/* ── Lookbook ── */}
       {showLookbook && (
+        <Suspense fallback={null}>
         <LookbookPage
           onClose={() => setShowLookbook(false)}
           muteAudio={() => {
@@ -2100,6 +2169,7 @@ export default function App() {
             if (audio && !audio.muted) { audio.muted = true; setMuted(true); }
           }}
         />
+        </Suspense>
       )}
 
       {/* ── Onboarding tour (première visite uniquement) ── */}

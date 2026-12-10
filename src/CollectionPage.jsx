@@ -1125,9 +1125,9 @@ export default function CollectionPage({ onBack, selected, onOpenCategory, goBac
     });
   }, []);
 
-  // Tri : épinglées (Hiver 2027 = nouvelle collection, Trend 2027, Pack's) toujours en tête,
+  // Tri : épinglées (Trend 2027, Hiver 2027 = nouvelle collection, Pack's) toujours en tête,
   // puis collections avec produits (nouveautés les plus récentes d'abord), puis Coming Soon
-  const PINNED = { hiver2027: -3, trend2027: -2, pack: -1 };
+  const PINNED = { trend2027: -3, hiver2027: -2, pack: -1 };
   const catRank = (c) => PINNED[c.id] ?? (activeCats?.has(c.label) ? 0 : 1);
   const sortedCategories = [...categories].sort((a, b) =>
     (catRank(a) - catRank(b)) ||

@@ -17,6 +17,9 @@ export const STR = {
     // Navigation / général
     home: "ACCUEIL", collection: "COLLECTION", contact: "CONTACT", trend: "TREND 2027",
     search_ph: "Rechercher un article...",
+    search_none: "Aucun article trouvé", search_results: "résultat(s)",
+    newsletter_ok: "Merci ! Votre demande a été envoyée sur WhatsApp ✨",
+    msg_sent_wa: "Votre message s'est ouvert dans WhatsApp : il vous suffit d'appuyer sur « Envoyer ». Nous vous répondons très vite.",
     // Hero
     hero_eyebrow: "Collection Hiver 2027",
     hero_badge_new: "Nouveauté", hero_badge_season: "Hiver 2027",
@@ -109,6 +112,9 @@ export const STR = {
     // Navigation / général
     home: "الرئيسية", collection: "المجموعة", contact: "تواصل", trend: "ترند 2027",
     search_ph: "ابحث عن منتج...",
+    search_none: "ما لقيناش منتج", search_results: "نتيجة",
+    newsletter_ok: "شكرًا! تم إرسال طلبك عبر واتساب ✨",
+    msg_sent_wa: "رسالتك تحلّت في واتساب: اضغطي على « إرسال » برك. باش نجاوبوك في أقرب وقت.",
     // Hero
     hero_eyebrow: "مجموعة شتاء 2027",
     hero_badge_new: "جديد", hero_badge_season: "شتاء 2027",
